@@ -1,0 +1,302 @@
+@model TruckFlow.Models.TripCalculatorViewModel
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Фінанси</div>
+        <h1>Розрахунок вартості рейсу</h1>
+        <p>Точна модель за таблицею компанії: водій, пальне, амортизація, додаткові витрати.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="Index">Звіти</a>
+    </div>
+</div>
+
+<form method="post" id="calcForm" class="detail-grid" style="align-items:start">
+    @Html.AntiForgeryToken()
+    <div class="panel">
+        <h2>Параметри рейсу</h2>
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+        <div class="section-title">Замовлення та маршрут</div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Замовлення</label>
+                <select asp-for="OrderId" class="form-select" id="orderSelect">
+                    <option value="">— без замовлення —</option>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <option value="@o.Id" selected="@(Model.OrderId == o.Id)" data-price="@o.Price" data-distance="@o.Distance" data-route="@o.Origin — @o.Destination">@o.OrderNumber — @o.Origin → @o.Destination</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Route"></label>
+                <input asp-for="Route" class="form-control" placeholder="Київ — Варшава" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="ClientId"></label>
+                <select asp-for="ClientId" class="form-select">
+                    <option value="">— без клієнта —</option>
+                    @foreach (var c in Model.Clients) { <option value="@c.Id">@c.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="DriverId"></label>
+                <select asp-for="DriverId" class="form-select">
+                    <option value="">— без водія —</option>
+                    @foreach (var d in Model.Drivers) { <option value="@d.Id">@d.FullName</option> }
+                </select>
+            </div>
+        </div>
+
+        <div class="section-title mt-4">Основні показники</div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Freight"></label>
+                <input asp-for="Freight" class="form-control calc-input" type="number" step="0.01" min="0" />
+                <span asp-validation-for="Freight" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Distance"></label>
+                <input asp-for="Distance" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="FuelConsumption"></label>
+                <input asp-for="FuelConsumption" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="FuelPrice"></label>
+                <input asp-for="FuelPrice" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="DriverPercent"></label>
+                <input asp-for="DriverPercent" class="form-control calc-input" type="number" step="0.01" min="0" max="100" />
+            </div>
+        </div>
+
+        <div class="section-title mt-4">Подача автомобіля</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" asp-for="DeliveryDistance"></label>
+                <input asp-for="DeliveryDistance" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="DeliveryFuelConsumption"></label>
+                <input asp-for="DeliveryFuelConsumption" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="DeliveryFuelPrice"></label>
+                <input asp-for="DeliveryFuelPrice" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+        </div>
+
+        <div class="section-title mt-4">Витрати</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" asp-for="DriverTax"></label>
+                <input asp-for="DriverTax" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="LogisticSalary"></label>
+                <input asp-for="LogisticSalary" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="AmortizationPercent"></label>
+                <input asp-for="AmortizationPercent" class="form-control calc-input" type="number" step="0.01" min="0" max="100" />
+                <div class="form-text">Резерв на оновлення авто — не входить у витрати рейсу.</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" asp-for="TollRoads"></label>
+                <input asp-for="TollRoads" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" asp-for="LoadingUnloading"></label>
+                <input asp-for="LoadingUnloading" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" asp-for="DocumentsCustoms"></label>
+                <input asp-for="DocumentsCustoms" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" asp-for="Downtime"></label>
+                <input asp-for="Downtime" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="OtherExpenses"></label>
+                <input asp-for="OtherExpenses" class="form-control calc-input" type="number" step="0.01" min="0" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Comment"></label>
+                <input asp-for="Comment" class="form-control" maxlength="1000" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary" type="submit" name="action" value="calculate">Перерахувати</button>
+            <button class="btn btn-primary" type="submit" name="action" value="save">Зберегти в історію</button>
+        </div>
+    </div>
+
+    <div>
+        <div class="panel" id="resultPanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="mb-0">Результат</h2>
+                <span id="statusBadge" class="badge-soft @(Model.Result?.IsProfitable == true ? "badge-good" : "badge-bad")">@(Model.Result?.Status ?? "Заповніть фрахт")</span>
+            </div>
+
+            <div class="totals">
+                <div class="total-box"><div class="label">Фрахт</div><div class="value" id="rFreight">@(Model.Result is null ? "0.00" : Model.Freight.ToString("N2"))</div></div>
+                <div class="total-box"><div class="label">Витрати разом</div><div class="value" id="rTotal">@(Model.Result?.TotalExpenses.ToMoney() ?? "0.00")</div></div>
+                <div class="total-box @(Model.Result?.NetProfit >= 0 ? "good" : "bad")"><div class="label">Чистий прибуток</div><div class="value" id="rProfit">@(Model.Result?.NetProfit.ToMoney() ?? "0.00")</div></div>
+                <div class="total-box"><div class="label">Рентабельність</div><div class="value" id="rRent">@((Model.Result?.ProfitabilityPercent ?? 0).ToString("0.0"))%</div></div>
+            </div>
+
+            <table class="table mini-table mt-3 mb-0">
+                <tbody>
+                    <tr><td>Водію нараховано</td><td class="text-end" id="rDriverGross">@(Model.Result?.DriverGross.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Податок / утримання водія</td><td class="text-end" id="rDriverTax">@(Model.Result?.DriverTax.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Водію до виплати</td><td class="text-end" id="rDriverNet">@(Model.Result?.DriverNet.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Пальне в рейсі</td><td class="text-end" id="rFuelTrip">@(Model.Result?.FuelTrip.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Пальне подачі</td><td class="text-end" id="rFuelDelivery">@(Model.Result?.FuelDelivery.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Пальне разом</td><td class="text-end" id="rFuel">@(Model.Result?.Fuel.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Додаткові витрати</td><td class="text-end" id="rAdditional">@(Model.Result?.Additional.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Амортизація (резерв)</td><td class="text-end" id="rAmort">@(Model.Result?.Amortization.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Прибуток після резерву</td><td class="text-end" id="rAfterReserve">@(Model.Result?.ProfitAfterReserve.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Ставка за км</td><td class="text-end" id="rRateKm">@(Model.Result?.RatePerKm.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Прибуток за км</td><td class="text-end" id="rProfitKm">@(Model.Result?.ProfitPerKm.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Мінімальна ставка за км</td><td class="text-end" id="rMinKm">@(Model.Result?.MinimumRatePerKm.ToMoney() ?? "0.00")</td></tr>
+                    <tr><td>Беззбитковий фрахт</td><td class="text-end" id="rBreakEven">@(Model.Result?.BreakEvenFreight.ToMoney() ?? "0.00")</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+<div class="panel mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="mb-0">Історія розрахунків</h2>
+        <span class="hint">Останні 50</span>
+    </div>
+    @if (Model.History.Count == 0)
+    {
+        <div class="hint">Історія порожня. Збережіть перший розрахунок.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mini-table align-middle">
+                <thead><tr><th>Дата</th><th>Маршрут</th><th>Водій</th><th class="text-end">Фрахт</th><th class="text-end">Витрати</th><th class="text-end">Прибуток</th><th class="text-end">₴/км</th><th>Статус</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.History)
+                {
+                    <tr>
+                        <td>@item.CreatedAt.ToLocalTime().ToDateTime()</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Route) ? "—" : item.Route)</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.DriverName) ? "—" : item.DriverName)</td>
+                        <td class="text-end">@item.Freight.ToMoney()</td>
+                        <td class="text-end">@item.TotalExpenses.ToMoney()</td>
+                        <td class="text-end @(item.NetProfit >= 0 ? "text-success" : "text-danger")">@item.NetProfit.ToMoney()</td>
+                        <td class="text-end">@item.ProfitPerKm.ToMoney()</td>
+                        <td><span class="badge-soft @(item.NetProfit > 0 ? "badge-good" : "badge-bad")">@item.Status</span></td>
+                        <td class="text-end">
+                            <div class="d-flex gap-1 justify-content-end">
+                                @if (item.OrderId is null)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Orders" asp-action="Create" asp-route-calculationId="@item.Id">→ Замовлення</a>
+                                }
+                                <form method="post" asp-action="Delete" asp-route-id="@item.Id" onsubmit="return confirm('Видалити розрахунок?');">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const ids = ['Freight','Distance','FuelConsumption','FuelPrice','DeliveryDistance','DeliveryFuelConsumption','DeliveryFuelPrice','AmortizationPercent','LogisticSalary','DriverPercent','DriverTax','TollRoads','LoadingUnloading','DocumentsCustoms','Downtime','OtherExpenses'];
+            const el = id => document.getElementById(id);
+            const money = n => (Number.isFinite(n) ? n : 0).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            function values() {
+                const v = {};
+                ids.forEach(id => v[id] = parseFloat(el(id)?.value || '0') || 0);
+                return v;
+            }
+
+            function recalc() {
+                const v = values();
+                const driverGross = v.Freight * v.DriverPercent / 100;
+                const driverNet = Math.max(0, driverGross - v.DriverTax);
+                const fuelTrip = v.Distance * v.FuelConsumption / 100 * v.FuelPrice;
+                const fuelDelivery = v.DeliveryDistance * v.DeliveryFuelConsumption / 100 * v.DeliveryFuelPrice;
+                const fuel = fuelTrip + fuelDelivery;
+                const amort = v.Freight * v.AmortizationPercent / 100;
+                const additional = v.LogisticSalary + v.TollRoads + v.LoadingUnloading + v.DocumentsCustoms + v.Downtime + v.OtherExpenses;
+                const total = driverNet + v.DriverTax + fuel + additional;
+                const profit = v.Freight - total;
+                const afterReserve = profit - amort;
+                const rateKm = v.Distance > 0 ? v.Freight / v.Distance : 0;
+                const profitKm = v.Distance > 0 ? profit / v.Distance : 0;
+                const rent = v.Freight > 0 ? profit / v.Freight * 100 : 0;
+                const minKm = v.Distance > 0 ? total / v.Distance : 0;
+                const breakEven = v.DriverPercent < 100 ? (fuel + additional + v.DriverTax) / (1 - v.DriverPercent / 100) : 0;
+
+                el('rFreight').textContent = money(v.Freight);
+                el('rTotal').textContent = money(total);
+                el('rProfit').textContent = money(profit);
+                el('rRent').textContent = money(rent).replace(',00', '') + '%';
+                el('rDriverGross').textContent = money(driverGross);
+                el('rDriverTax').textContent = money(v.DriverTax);
+                el('rDriverNet').textContent = money(driverNet);
+                el('rFuelTrip').textContent = money(fuelTrip);
+                el('rFuelDelivery').textContent = money(fuelDelivery);
+                el('rFuel').textContent = money(fuel);
+                el('rAdditional').textContent = money(additional);
+                el('rAmort').textContent = money(amort);
+                el('rAfterReserve').textContent = money(afterReserve);
+                el('rRateKm').textContent = money(rateKm);
+                el('rProfitKm').textContent = money(profitKm);
+                el('rMinKm').textContent = money(minKm);
+                el('rBreakEven').textContent = money(breakEven);
+
+                const badge = el('statusBadge');
+                let text, cls;
+                if (v.Freight <= 0) { text = 'Заповніть фрахт'; cls = 'badge-bad'; }
+                else if (profit > 0) { text = 'Вигідний рейс'; cls = 'badge-good'; }
+                else if (profit < 0) { text = 'Збитковий рейс'; cls = 'badge-bad'; }
+                else { text = 'Без прибутку'; cls = 'badge-warn'; }
+                badge.textContent = text;
+                badge.className = 'badge-soft ' + cls;
+
+                const box = el('rProfit').closest('.total-box');
+                box.classList.toggle('good', profit >= 0);
+                box.classList.toggle('bad', profit < 0);
+            }
+
+            ids.forEach(id => el(id)?.addEventListener('input', recalc));
+
+            const orderSelect = el('orderSelect');
+            orderSelect?.addEventListener('change', function () {
+                const opt = this.options[this.selectedIndex];
+                if (!opt || !opt.value) return;
+                const price = parseFloat(opt.dataset.price || '0') || 0;
+                const distance = parseFloat(opt.dataset.distance || '0') || 0;
+                const route = opt.dataset.route || '';
+                if (price > 0 && el('Freight')) el('Freight').value = price;
+                if (distance > 0 && el('Distance')) el('Distance').value = distance;
+                if (route && el('Route')) el('Route').value = route;
+                recalc();
+            });
+
+            recalc();
+        })();
+    </script>
+}

@@ -1,0 +1,160 @@
+@model TruckFlow.Models.OrderDetailsViewModel
+@{
+    var order = Model.Order;
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Замовлення</div>
+        <h1>@order.OrderNumber <span class="badge-soft @order.Status.BadgeClass()">@order.Status.ToLabel()</span></h1>
+        <p>@order.Origin → @order.Destination · @order.Cargo</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-action="RouteSheet" asp-route-id="@order.Id" target="_blank">Маршрутний лист</a>
+        <a class="btn btn-outline-secondary" asp-controller="Calculator" asp-action="Index" asp-route-orderId="@order.Id">Розрахувати</a>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@order.Id">Редагувати</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div>
+        <div class="panel">
+            <h2>Деталі рейсу</h2>
+            <dl class="kv">
+                <dt>Клієнт</dt><dd>@if (order.Client is not null) { <a asp-controller="Clients" asp-action="Details" asp-route-id="@order.Client.Id">@order.Client.Name</a> } else { <span>—</span> }</dd>
+                <dt>Вантаж</dt><dd>@order.Cargo</dd>
+                <dt>Маршрут</dt><dd>@order.Origin → @order.Destination</dd>
+                <dt>Відстань</dt><dd>@order.Distance.ToString("0.##") км</dd>
+                <dt>Дата завантаження</dt><dd>@order.LoadingDate.ToDate()</dd>
+                <dt>Дата доставки</dt><dd>@order.DeliveryDate.ToDate()</dd>
+                <dt>Вартість</dt><dd><strong>@order.Price.ToMoney() ₴</strong></dd>
+                <dt>Водій</dt><dd>@if (order.Driver is not null) { <a asp-controller="Drivers" asp-action="Details" asp-route-id="@order.Driver.Id">@order.Driver.FullName</a> } else { <span class="text-danger">не призначено</span> }</dd>
+                <dt>Автомобіль</dt><dd>@if (order.Vehicle is not null) { <a asp-controller="Vehicles" asp-action="Details" asp-route-id="@order.Vehicle.Id">@order.Vehicle.RegistrationNumber</a> } else { <span class="text-danger">не призначено</span> }</dd>
+                <dt>Створено</dt><dd>@order.CreatedAt.ToLocalTime().ToDateTime()</dd>
+                @if (order.DeliveredAt.HasValue) { <dt>Доставлено</dt><dd>@order.DeliveredAt.Value.ToDateTime()</dd> }
+                <dt>Нотатки</dt><dd>@(string.IsNullOrWhiteSpace(order.Notes) ? "—" : order.Notes)</dd>
+            </dl>
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Історія статусів</h2>
+            @if (Model.History.Count == 0)
+            {
+                <div class="hint">Історія порожня.</div>
+            }
+            else
+            {
+                <ul class="list-clean">
+                    @foreach (var h in Model.History)
+                    {
+                        <li>
+                            <span><span class="badge-soft @h.Status.BadgeClass()">@h.Status.ToLabel()</span> @h.Note</span>
+                            <span class="hint">@h.ChangedAt.ToDateTime() · @h.ChangedBy</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Розрахунки за рейсом</h2>
+            @if (Model.Calculations.Count == 0)
+            {
+                <div class="hint">Ще немає розрахунків. <a asp-controller="Calculator" asp-action="Index" asp-route-orderId="@order.Id">Розрахувати рейс</a>.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Дата</th><th>Фрахт</th><th>Витрати</th><th>Прибуток</th><th>Рентаб.</th></tr></thead>
+                        <tbody>
+                        @foreach (var c in Model.Calculations)
+                        {
+                            <tr>
+                                <td>@c.CreatedAt.ToLocalTime().ToDate()</td>
+                                <td>@c.Freight.ToMoney()</td>
+                                <td>@c.TotalExpenses.ToMoney()</td>
+                                <td class="@(c.NetProfit >= 0 ? "text-success" : "text-danger")">@c.NetProfit.ToMoney()</td>
+                                <td>@c.ProfitabilityPercent.ToString("0.0")%</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Завдання за рейсом</h2>
+                <a class="btn btn-sm btn-outline-secondary" asp-controller="Tasks" asp-action="Create" asp-route-orderId="@order.Id">+ Завдання</a>
+            </div>
+            @if (Model.Tasks.Count == 0)
+            {
+                <div class="hint">Завдань немає.</div>
+            }
+            else
+            {
+                <ul class="list-clean">
+                    @foreach (var t in Model.Tasks)
+                    {
+                        <li>
+                            <span><span class="badge-soft @t.Status.BadgeClass()">@t.Status.ToLabel()</span> @t.Title</span>
+                            <span class="hint">до @t.DueDate.ToDate()</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Змінити статус</h2>
+            <form method="post" asp-action="ChangeStatus" asp-route-id="@order.Id">
+                @Html.AntiForgeryToken()
+                <label class="form-label">Новий статус</label>
+                <select name="status" class="form-select mb-2">
+                    @foreach (var s in Enum.GetValues<OrderStatus>())
+                    {
+                        <option value="@s" selected="@(order.Status == s)">@s.ToLabel()</option>
+                    }
+                </select>
+                <label class="form-label">Коментар</label>
+                <input name="note" class="form-control mb-3" placeholder="Необов'язково" maxlength="300" />
+                <button class="btn btn-primary w-100" type="submit">Оновити статус</button>
+            </form>
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Призначення</h2>
+            <form method="post" asp-action="Assign" asp-route-id="@order.Id">
+                @Html.AntiForgeryToken()
+                <label class="form-label">Водій</label>
+                <select name="driverId" class="form-select mb-2">
+                    <option value="">— не призначено —</option>
+                    @foreach (var d in Model.Drivers)
+                    {
+                        <option value="@d.Id" selected="@(order.DriverId == d.Id)">@d.FullName</option>
+                    }
+                </select>
+                <label class="form-label">Автомобіль</label>
+                <select name="vehicleId" class="form-select mb-3">
+                    <option value="">— не призначено —</option>
+                    @foreach (var v in Model.Vehicles)
+                    {
+                        <option value="@v.Id" selected="@(order.VehicleId == v.Id)">@v.RegistrationNumber — @v.MakeModel</option>
+                    }
+                </select>
+                <button class="btn btn-primary w-100" type="submit">Зберегти призначення</button>
+            </form>
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Дії</h2>
+            <form method="post" asp-action="Delete" asp-route-id="@order.Id" onsubmit="return confirm('Видалити замовлення @order.OrderNumber? Дію не можна скасувати.');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-danger w-100" type="submit">Видалити замовлення</button>
+            </form>
+        </div>
+    </div>
+</div>

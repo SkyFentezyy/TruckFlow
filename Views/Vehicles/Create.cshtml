@@ -1,0 +1,14 @@
+@model TruckFlow.Models.Vehicle
+<div class="page-head">
+    <div><div class="eyebrow">Автопарк</div><h1>Новий автомобіль</h1><p>Дані для рейсів, ТО та документів.</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">← До списку</a>
+</div>
+<form method="post" class="card form-card wide">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Додати автомобіль</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

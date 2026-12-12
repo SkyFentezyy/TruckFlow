@@ -1,0 +1,72 @@
+@model TruckFlow.Models.ClientDetailsViewModel
+@{
+    var client = Model.Client;
+}
+<div class="page-head">
+    <div><div class="eyebrow">Клієнт</div><h1>@client.Name</h1><p>@(string.IsNullOrWhiteSpace(client.ContactPerson) ? "Контактна особа не вказана" : client.ContactPerson)</p></div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Orders" asp-action="Create" asp-route-clientId="@client.Id">+ Замовлення</a>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@client.Id">Редагувати</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="panel">
+        <h2>Замовлення</h2>
+        @if (Model.Orders.Count == 0)
+        {
+            <div class="hint">Замовлень ще немає.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table mini-table">
+                    <thead><tr><th>Номер</th><th>Маршрут</th><th>Дата</th><th class="text-end">Вартість</th><th>Статус</th></tr></thead>
+                    <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a></td>
+                            <td>@o.Origin → @o.Destination</td>
+                            <td>@o.LoadingDate.ToDate()</td>
+                            <td class="text-end">@o.Price.ToMoney()</td>
+                            <td><span class="badge-soft @o.Status.BadgeClass()">@o.Status.ToLabel()</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Контакти</h2>
+            <dl class="kv">
+                <dt>Телефон</dt><dd>@(string.IsNullOrWhiteSpace(client.Phone) ? "—" : client.Phone)</dd>
+                <dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(client.Email) ? "—" : client.Email)</dd>
+                <dt>Адреса</dt><dd>@(string.IsNullOrWhiteSpace(client.Address) ? "—" : client.Address)</dd>
+                <dt>ЄДРПОУ / ІПН</dt><dd>@(string.IsNullOrWhiteSpace(client.TaxId) ? "—" : client.TaxId)</dd>
+                <dt>Нотатки</dt><dd>@(string.IsNullOrWhiteSpace(client.Notes) ? "—" : client.Notes)</dd>
+            </dl>
+        </div>
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <div class="panel mt-3">
+                <h2>Фінанси</h2>
+                <div class="totals">
+                    <div class="total-box"><div class="label">Дохід (доставлено)</div><div class="value">@Model.Revenue.ToMoney()</div></div>
+                    <div class="total-box @(Model.Profit >= 0 ? "good" : "bad")"><div class="label">Прибуток за розрахунками</div><div class="value">@Model.Profit.ToMoney()</div></div>
+                </div>
+            </div>
+        }
+        <div class="panel mt-3">
+            <h2>Дії</h2>
+            <form method="post" asp-action="Delete" asp-route-id="@client.Id" onsubmit="return confirm('Видалити клієнта @client.Name?');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-danger w-100" type="submit">Видалити клієнта</button>
+            </form>
+            <div class="hint mt-2">Клієнта з замовленнями видалити неможливо.</div>
+        </div>
+    </div>
+</div>

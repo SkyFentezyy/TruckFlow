@@ -1,0 +1,37 @@
+@model TruckFlow.Models.MaintenanceRecord
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="VehicleId" class="form-label">Автомобіль</label>
+        <select asp-for="VehicleId" class="form-select" asp-items="@(new SelectList(ViewBag.Vehicles, "Id", "RegistrationNumber"))">
+            <option value="">— оберіть —</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Description" class="form-label">Опис робіт</label>
+        <input asp-for="Description" class="form-control" placeholder="Заміна масла, шин, гальмівних колодок" />
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ServiceDate" class="form-label">Дата ТО</label>
+        <input asp-for="ServiceDate" type="date" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Cost" class="form-label">Вартість, ₴</label>
+        <input asp-for="Cost" class="form-control" step="0.01" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Mileage" class="form-label">Пробіг на дату ТО, км</label>
+        <input asp-for="Mileage" class="form-control" step="1" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="NextServiceDate" class="form-label">Наступне ТО</label>
+        <input asp-for="NextServiceDate" type="date" class="form-control" />
+        <span asp-validation-for="NextServiceDate" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label">Нотатки</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    </div>
+</div>

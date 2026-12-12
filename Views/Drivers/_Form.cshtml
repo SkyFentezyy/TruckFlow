@@ -1,0 +1,51 @@
+@model TruckFlow.Models.Driver
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-7">
+        <label asp-for="FullName" class="form-label">ПІБ</label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="Phone" class="form-label">Телефон</label>
+        <input asp-for="Phone" class="form-control" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" class="form-control" type="email" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="VehicleId" class="form-label">Закріплений автомобіль</label>
+        <select asp-for="VehicleId" class="form-select" asp-items="@(new SelectList(ViewBag.Vehicles, "Id", "RegistrationNumber"))">
+            <option value="">— не закріплено —</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="LicenseNumber" class="form-label">Посвідчення водія</label>
+        <input asp-for="LicenseNumber" class="form-control" />
+        <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="LicenseExpiry" class="form-label">Дійсне до</label>
+        <input asp-for="LicenseExpiry" type="date" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="PassportNumber" class="form-label">Паспорт</label>
+        <input asp-for="PassportNumber" class="form-control" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ForeignPassportNumber" class="form-label">Закордонний паспорт</label>
+        <input asp-for="ForeignPassportNumber" class="form-control" />
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check mb-2">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Активний водій</label>
+        </div>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label">Нотатки</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    </div>
+</div>

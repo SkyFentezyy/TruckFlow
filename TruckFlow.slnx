@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TruckFlow.csproj" />
+  <Project Path="TruckFlow.Tests/TruckFlow.Tests.csproj" />
+</Solution>

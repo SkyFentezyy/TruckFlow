@@ -1,0 +1,120 @@
+@model TruckFlow.Models.SearchViewModel
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Пошук</div>
+        <h1>Результати пошуку</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Query) ? "Введіть запит у полі пошуку." : $"Запит: «{Model.Query}» · знайдено {Model.Total}")</p>
+    </div>
+</div>
+
+@if (string.IsNullOrWhiteSpace(Model.Query))
+{
+    <div class="card form-card wide">
+        <div class="empty">Пошук охоплює замовлення, клієнтів, водіїв, автомобілі, документи та завдання. Скористайтеся полем у верхній панелі.</div>
+    </div>
+}
+else if (Model.Total == 0)
+{
+    <div class="card form-card wide">
+        <div class="empty">За запитом «@Model.Query» нічого не знайдено.</div>
+    </div>
+}
+else
+{
+    <div class="detail-grid">
+        <div>
+            @if (Model.Orders.Count > 0)
+            {
+                <div class="panel">
+                    <h2>Замовлення <span class="hint">(@Model.Orders.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var o in Model.Orders)
+                        {
+                            <li>
+                                <span><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id"><strong>@o.OrderNumber</strong></a> · @o.Origin → @o.Destination <span class="hint">@o.Cargo</span></span>
+                                <span class="badge-soft @o.Status.BadgeClass()">@o.Status.ToLabel()</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (Model.Clients.Count > 0)
+            {
+                <div class="panel mt-3">
+                    <h2>Клієнти <span class="hint">(@Model.Clients.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var c in Model.Clients)
+                        {
+                            <li>
+                                <span><a asp-controller="Clients" asp-action="Details" asp-route-id="@c.Id"><strong>@c.Name</strong></a>@if (!string.IsNullOrWhiteSpace(c.ContactPerson)) { <span class="hint"> · @c.ContactPerson</span> }</span>
+                                <span class="hint">@(string.IsNullOrWhiteSpace(c.Phone) ? "" : c.Phone)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (Model.Drivers.Count > 0)
+            {
+                <div class="panel mt-3">
+                    <h2>Водії <span class="hint">(@Model.Drivers.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var d in Model.Drivers)
+                        {
+                            <li>
+                                <span><a asp-controller="Drivers" asp-action="Details" asp-route-id="@d.Id"><strong>@d.FullName</strong></a>@if (d.Vehicle is not null) { <span class="hint"> · @d.Vehicle.RegistrationNumber</span> }</span>
+                                <span class="hint">@(string.IsNullOrWhiteSpace(d.Phone) ? "" : d.Phone)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (Model.Vehicles.Count > 0)
+            {
+                <div class="panel mt-3">
+                    <h2>Автомобілі <span class="hint">(@Model.Vehicles.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var v in Model.Vehicles)
+                        {
+                            <li>
+                                <span><a asp-controller="Vehicles" asp-action="Details" asp-route-id="@v.Id"><strong>@v.RegistrationNumber</strong></a> · @v.MakeModel</span>
+                                <span class="hint">@(v.Year == 0 ? "" : v.Year.ToString())</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+        <div>
+            @if (Model.Documents.Count > 0)
+            {
+                <div class="panel">
+                    <h2>Документи <span class="hint">(@Model.Documents.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var d in Model.Documents)
+                        {
+                            <li>
+                                <span>@d.Name@if (!string.IsNullOrWhiteSpace(d.DocumentType)) { <span class="hint"> · @d.DocumentType</span> }</span>
+                                <a asp-controller="Documents" asp-action="Download" asp-route-id="@d.Id">↓</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (Model.Tasks.Count > 0)
+            {
+                <div class="panel mt-3">
+                    <h2>Завдання <span class="hint">(@Model.Tasks.Count)</span></h2>
+                    <ul class="list-clean">
+                        @foreach (var t in Model.Tasks)
+                        {
+                            <li>
+                                <span><a asp-controller="Tasks" asp-action="Edit" asp-route-id="@t.Id">@t.Title</a>@if (t.Driver is not null) { <span class="hint"> · @t.Driver.FullName</span> }</span>
+                                <span class="badge-soft @t.Status.BadgeClass()">@t.Status.ToLabel()</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </div>
+}

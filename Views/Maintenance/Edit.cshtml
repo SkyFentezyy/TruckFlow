@@ -1,0 +1,14 @@
+@model TruckFlow.Models.MaintenanceRecord
+<div class="page-head">
+    <div><div class="eyebrow">Редагування</div><h1>Запис ТО</h1><p>@Model.Description</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">← До списку</a>
+</div>
+<form method="post" class="card form-card wide">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Зберегти зміни</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

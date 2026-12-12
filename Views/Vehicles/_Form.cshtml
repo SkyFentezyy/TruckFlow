@@ -1,0 +1,37 @@
+@model TruckFlow.Models.Vehicle
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="RegistrationNumber" class="form-label">Державний номер</label>
+        <input asp-for="RegistrationNumber" class="form-control text-uppercase" />
+        <span asp-validation-for="RegistrationNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="MakeModel" class="form-label">Марка / модель</label>
+        <input asp-for="MakeModel" class="form-control" placeholder="Volvo FH 460" />
+        <span asp-validation-for="MakeModel" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Type" class="form-label">Тип</label>
+        <input asp-for="Type" class="form-control" placeholder="Тягач, фура, рефрижератор" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Year" class="form-label">Рік випуску</label>
+        <input asp-for="Year" class="form-control" />
+        <span asp-validation-for="Year" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Mileage" class="form-label">Пробіг, км</label>
+        <input asp-for="Mileage" class="form-control" step="1" />
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check mb-2">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Автомобіль активний</label>
+        </div>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label">Нотатки</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    </div>
+</div>

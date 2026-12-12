@@ -1,0 +1,2 @@
+@model ErrorViewModel
+@{ViewData["Title"]="Помилка";}<h1 class="text-danger">Сталася помилка.</h1><h2 class="text-danger">Під час обробки запиту виникла помилка.</h2>@if(Model.ShowRequestId){<p><strong>Ідентифікатор запиту:</strong> <code>@Model.RequestId</code></p>}

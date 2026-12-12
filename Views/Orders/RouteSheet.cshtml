@@ -1,0 +1,68 @@
+@model TruckFlow.Models.TransportOrder
+@{
+    Layout = null;
+    var company = ViewBag.Company as TruckFlow.Models.Company;
+}
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <title>Маршрутний лист @Model.OrderNumber</title>
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" />
+    <style>
+        body { background: #fff; }
+        .sheet { max-width: 820px; margin: 24px auto; padding: 28px; }
+        .sheet h1 { font-size: 24px; }
+        .sheet table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+        .sheet td, .sheet th { border: 1px solid #cbd5e1; padding: 9px 11px; font-size: 14px; text-align: left; }
+        .sheet .sign { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
+        .line { border-top: 1px solid #111; padding-top: 5px; font-size: 12px; color: #555; }
+        @@media print { .no-print { display: none; } .sheet { margin: 0; padding: 0; } }
+    </style>
+</head>
+<body>
+<div class="sheet">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1>@(company?.Name ?? "TruckFlow")</h1>
+            <div class="text-muted">@(company?.Address ?? "")</div>
+            <div class="text-muted">@(company?.Phone ?? "") @(string.IsNullOrWhiteSpace(company?.Email) ? "" : "· " + company!.Email)</div>
+        </div>
+        <div class="text-end">
+            <div class="fw-bold">МАРШРУТНИЙ ЛИСТ</div>
+            <div>№ @Model.OrderNumber</div>
+            <div>від @Model.LoadingDate.ToDate()</div>
+        </div>
+    </div>
+
+    <table>
+        <tr><th style="width:180px">Клієнт</th><td>@(Model.Client?.Name ?? "—")</td></tr>
+        <tr><th>Вантаж</th><td>@Model.Cargo</td></tr>
+        <tr><th>Маршрут</th><td>@Model.Origin → @Model.Destination</td></tr>
+        <tr><th>Відстань</th><td>@Model.Distance.ToString("0.##") км</td></tr>
+        <tr><th>Завантаження</th><td>@Model.LoadingDate.ToDate()</td></tr>
+        <tr><th>Доставка</th><td>@Model.DeliveryDate.ToDate()</td></tr>
+        <tr><th>Вартість перевезення</th><td>@Model.Price.ToMoney() ₴</td></tr>
+        <tr><th>Водій</th><td>@(Model.Driver?.FullName ?? "—") @(string.IsNullOrWhiteSpace(Model.Driver?.Phone) ? "" : "· " + Model.Driver!.Phone)</td></tr>
+        <tr><th>Посвідчення водія</th><td>@(Model.Driver?.LicenseNumber ?? "—")</td></tr>
+        <tr><th>Автомобіль</th><td>@(Model.Vehicle is null ? "—" : $"{Model.Vehicle.RegistrationNumber} · {Model.Vehicle.MakeModel}")</td></tr>
+        <tr><th>Нотатки</th><td>@(string.IsNullOrWhiteSpace(Model.Notes) ? "—" : Model.Notes)</td></tr>
+    </table>
+
+    <div class="sign">
+        <div><div class="line">Водій (підпис)</div></div>
+        <div><div class="line">Диспетчер (підпис)</div></div>
+    </div>
+    <div class="sign" style="margin-top:28px">
+        <div><div class="line">Відмітка про завантаження / дата</div></div>
+        <div><div class="line">Відмітка про розвантаження / дата</div></div>
+    </div>
+
+    <div class="mt-4 no-print">
+        <button class="btn btn-primary" onclick="window.print()">Друкувати</button>
+        <a class="btn btn-link" href="javascript:history.back()">Назад</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+@model TruckFlow.Models.OrderInput
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="OrderNumber" class="form-label"></label>
+        <input asp-for="OrderNumber" class="form-control" />
+        <span asp-validation-for="OrderNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Cargo" class="form-label"></label>
+        <input asp-for="Cargo" class="form-control" placeholder="Наприклад: побутова техніка, 20 т" />
+        <span asp-validation-for="Cargo" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Origin" class="form-label"></label>
+        <input asp-for="Origin" class="form-control" placeholder="Київ" />
+        <span asp-validation-for="Origin" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Destination" class="form-label"></label>
+        <input asp-for="Destination" class="form-control" placeholder="Варшава" />
+        <span asp-validation-for="Destination" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="LoadingDate" class="form-label"></label>
+        <input asp-for="LoadingDate" type="date" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label asp-for="DeliveryDate" class="form-label"></label>
+        <input asp-for="DeliveryDate" type="date" class="form-control" />
+        <span asp-validation-for="DeliveryDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Distance" class="form-label"></label>
+        <input asp-for="Distance" class="form-control" step="0.01" />
+        <span asp-validation-for="Distance" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Price" class="form-label"></label>
+        <input asp-for="Price" class="form-control" step="0.01" />
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ClientId" class="form-label"></label>
+        <select asp-for="ClientId" class="form-select" asp-items="@(new SelectList(ViewBag.Clients, "Id", "Name"))">
+            <option value="">— без клієнта —</option>
+        </select>
+        <span asp-validation-for="ClientId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DriverId" class="form-label"></label>
+        <select asp-for="DriverId" class="form-select" asp-items="@(new SelectList(ViewBag.Drivers, "Id", "FullName"))">
+            <option value="">— не призначено —</option>
+        </select>
+        <span asp-validation-for="DriverId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="VehicleId" class="form-label"></label>
+        <select asp-for="VehicleId" class="form-select" asp-items="@(new SelectList(ViewBag.Vehicles, "Id", "RegistrationNumber"))">
+            <option value="">— не призначено —</option>
+        </select>
+        <span asp-validation-for="VehicleId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-select">
+            @foreach (var s in Enum.GetValues<OrderStatus>())
+            {
+                <option value="@s">@s.ToLabel()</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Особливі умови, контакти, вимоги до документів"></textarea>
+    </div>
+</div>

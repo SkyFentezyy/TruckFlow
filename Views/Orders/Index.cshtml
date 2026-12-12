@@ -1,0 +1,87 @@
+@model TruckFlow.Models.OrdersIndexViewModel
+@{
+    var route = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(Model.Search)) route["search"] = Model.Search;
+    if (Model.Status.HasValue) route["status"] = Model.Status.Value.ToString();
+    if (Model.ClientId.HasValue) route["clientId"] = Model.ClientId.Value.ToString();
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Диспетчерська</div>
+        <h1>Замовлення</h1>
+        <p>@Model.TotalAll усього · @Model.ActiveCount активних · @Model.DeliveredCount доставлено</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-action="Export" asp-all-route-data="route">Експорт CSV</a>
+        <a class="btn btn-primary" asp-action="Create">+ Нове замовлення</a>
+    </div>
+</div>
+
+<form class="filter-bar" method="get">
+    <div>
+        <label>Пошук</label>
+        <input class="form-control" name="search" value="@Model.Search" placeholder="Номер, вантаж, маршрут, клієнт" />
+    </div>
+    <div>
+        <label>Статус</label>
+        <select class="form-select" name="status">
+            <option value="">Усі статуси</option>
+            @foreach (var s in Enum.GetValues<OrderStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s.ToLabel()</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label>Клієнт</label>
+        <select class="form-select" name="clientId">
+            <option value="">Усі клієнти</option>
+            @foreach (var c in Model.Clients)
+            {
+                <option value="@c.Id" selected="@(Model.ClientId == c.Id)">@c.Name</option>
+            }
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Фільтрувати</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Номер</th><th>Маршрут</th><th>Клієнт</th><th>Дата</th><th>Водій / авто</th><th class="text-end">Вартість</th><th>Статус</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var order in Model.Orders.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@order.Id"><strong>@order.OrderNumber</strong></a><div class="hint">@order.Cargo</div></td>
+                    <td>@order.Origin<br /><span class="hint">→ @order.Destination</span></td>
+                    <td>@(order.Client?.Name ?? "—")</td>
+                    <td>@order.LoadingDate.ToDate()</td>
+                    <td>
+                        @(order.Driver?.FullName ?? "—")
+                        <div class="hint">@(order.Vehicle?.RegistrationNumber ?? "авто не призначено")</div>
+                    </td>
+                    <td class="text-end">@order.Price.ToMoney()</td>
+                    <td><span class="badge-soft @order.Status.BadgeClass()">@order.Status.ToLabel()</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@order.Id">Редагувати</a>
+                        <form method="post" asp-action="Delete" asp-route-id="@order.Id" class="d-inline" onsubmit="return confirm('Видалити замовлення @order.OrderNumber? Дію не можна скасувати.');">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Видалити</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Orders.Items.Count == 0)
+    {
+        <div class="empty">Замовлень не знайдено. <a asp-action="Create">Створити нове</a>.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Orders.Page, TotalPages = Model.Orders.TotalPages, Action = "Index", Controller = "Orders", Route = route })" />
+<div class="hint mt-2">Показано @Model.Orders.FirstItem–@Model.Orders.LastItem з @Model.Orders.Total</div>

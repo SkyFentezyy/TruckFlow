@@ -1,0 +1,119 @@
+@model TruckFlow.Models.ReportsViewModel
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Аналітика</div>
+        <h1>Звіти</h1>
+        <p>@Model.From.ToDate() — @Model.To.ToDate()</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")">Експорт CSV</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <div><label>Від</label><input type="date" name="from" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" /></div>
+    <div><label>До</label><input type="date" name="to" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" /></div>
+    <button class="btn btn-primary" type="submit">Показати</button>
+</form>
+
+<div class="stat-grid">
+    <div class="card stat-card"><div class="stat-label">Доставлено замовлень</div><div class="stat-number">@Model.OrdersDelivered</div><div class="stat-sub">з @Model.OrdersTotal у періоді</div></div>
+    <div class="card stat-card"><div class="stat-label">Дохід за доставлені</div><div class="stat-number" style="font-size:24px">@Model.DeliveredRevenue.ToMoney()</div><div class="stat-sub">₴ за замовленнями</div></div>
+    <div class="card stat-card"><div class="stat-label">Фрахт за розрахунками</div><div class="stat-number" style="font-size:24px">@Model.CalculationFreight.ToMoney()</div><div class="stat-sub">@Model.CalculationsCount розрахунків</div></div>
+    <div class="card stat-card"><div class="stat-label">Прибуток за розрахунками</div><div class="stat-number" style="font-size:24px" class="@(Model.CalculationProfit >= 0 ? "text-success" : "text-danger")">@Model.CalculationProfit.ToMoney()</div><div class="stat-sub">рентабельність @Model.ProfitabilityPercent.ToString("0.0")%</div></div>
+</div>
+
+<div class="detail-grid mt-4">
+    <div>
+        <div class="panel">
+            <h2>Розрахунки за період</h2>
+            @if (Model.Calculations.Count == 0)
+            {
+                <div class="hint">Розрахунків за період немає.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Дата</th><th>Маршрут</th><th>Водій</th><th class="text-end">Фрахт</th><th class="text-end">Прибуток</th><th class="text-end">Рентаб.</th></tr></thead>
+                        <tbody>
+                        @foreach (var c in Model.Calculations)
+                        {
+                            <tr>
+                                <td>@c.CreatedAt.ToLocalTime().ToDate()</td>
+                                <td>@(string.IsNullOrWhiteSpace(c.Route) ? "—" : c.Route)</td>
+                                <td>@(string.IsNullOrWhiteSpace(c.DriverName) ? "—" : c.DriverName)</td>
+                                <td class="text-end">@c.Freight.ToMoney()</td>
+                                <td class="text-end @(c.NetProfit >= 0 ? "text-success" : "text-danger")">@c.NetProfit.ToMoney()</td>
+                                <td class="text-end">@c.ProfitabilityPercent.ToString("0.0")%</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Доставлені замовлення</h2>
+            @if (Model.DeliveredOrders.Count == 0)
+            {
+                <div class="hint">Немає доставлених замовлень за період.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Номер</th><th>Клієнт</th><th>Маршрут</th><th>Дата</th><th class="text-end">Вартість</th></tr></thead>
+                        <tbody>
+                        @foreach (var o in Model.DeliveredOrders)
+                        {
+                            <tr>
+                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a></td>
+                                <td>@(o.Client?.Name ?? "—")</td>
+                                <td>@o.Origin → @o.Destination</td>
+                                <td>@(o.DeliveredAt ?? o.LoadingDate).ToDate()</td>
+                                <td class="text-end">@o.Price.ToMoney()</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>За клієнтами</h2>
+            @if (Model.ByClient.Count == 0) { <div class="hint">Немає даних.</div> }
+            @foreach (var row in Model.ByClient)
+            {
+                <div class="d-flex justify-content-between border-bottom py-2 small">
+                    <span>@row.Name <span class="hint">(@row.Count)</span></span>
+                    <span><strong>@row.Revenue.ToMoney()</strong> · <span class="@(row.Profit >= 0 ? "text-success" : "text-danger")">@row.Profit.ToMoney()</span></span>
+                </div>
+            }
+        </div>
+        <div class="panel mt-3">
+            <h2>За водіями</h2>
+            @if (Model.ByDriver.Count == 0) { <div class="hint">Немає даних.</div> }
+            @foreach (var row in Model.ByDriver)
+            {
+                <div class="d-flex justify-content-between border-bottom py-2 small">
+                    <span>@row.Name <span class="hint">(@row.Count)</span></span>
+                    <span><strong>@row.Revenue.ToMoney()</strong> · <span class="@(row.Profit >= 0 ? "text-success" : "text-danger")">@row.Profit.ToMoney()</span></span>
+                </div>
+            }
+        </div>
+        <div class="panel mt-3">
+            <h2>За маршрутами</h2>
+            @if (Model.ByRoute.Count == 0) { <div class="hint">Немає даних.</div> }
+            @foreach (var row in Model.ByRoute)
+            {
+                <div class="d-flex justify-content-between border-bottom py-2 small">
+                    <span>@row.Name <span class="hint">(@row.Count)</span></span>
+                    <span><strong>@row.Revenue.ToMoney()</strong></span>
+                </div>
+            }
+        </div>
+    </div>
+</div>

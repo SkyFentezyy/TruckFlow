@@ -1,0 +1,53 @@
+@model TruckFlow.Models.TripTask
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Title" class="form-label">Завдання</label>
+        <input asp-for="Title" class="form-control" placeholder="Подзвонити клієнту, підготувати документи…" />
+        <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DueDate" class="form-label">Термін</label>
+        <input asp-for="DueDate" type="date" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DriverId" class="form-label">Водій</label>
+        <select asp-for="DriverId" class="form-select" asp-items="@(new SelectList(ViewBag.Drivers, "Id", "FullName"))">
+            <option value="">— без водія —</option>
+        </select>
+        <span asp-validation-for="DriverId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="OrderId" class="form-label">Замовлення</label>
+        <select asp-for="OrderId" class="form-select">
+            <option value="">— без замовлення —</option>
+            @foreach (var o in (List<TransportOrder>)ViewBag.Orders)
+            {
+                <option value="@o.Id" selected="@(Model.OrderId == o.Id)">@o.OrderNumber — @o.Origin → @o.Destination</option>
+            }
+        </select>
+        <span asp-validation-for="OrderId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Priority" class="form-label">Пріоритет</label>
+        <select asp-for="Priority" class="form-select">
+            @foreach (var p in Enum.GetValues<TaskPriority>())
+            {
+                <option value="@p">@p.ToLabel()</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label">Статус</label>
+        <select asp-for="Status" class="form-select">
+            @foreach (var s in Enum.GetValues<TaskStatus>())
+            {
+                <option value="@s">@s.ToLabel()</option>
+            }
+        </select>
+    </div>
+    <div class="col-12">
+        <label asp-for="Details" class="form-label">Деталі</label>
+        <textarea asp-for="Details" class="form-control" rows="4"></textarea>
+    </div>
+</div>

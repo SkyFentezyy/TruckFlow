@@ -1,0 +1,38 @@
+@{
+    Layout = null;
+    var statusCode = ViewData["Code"]?.ToString() ?? "404";
+    var (title, message) = statusCode switch
+    {
+        "400" => ("Некоректний запит", "Сервер не зміг обробити запит. Перевірте дані та спробуйте ще раз."),
+        "401" => ("Потрібна авторизація", "Увійдіть у систему, щоб продовжити роботу."),
+        "403" => ("Доступ заборонено", "Ваша роль не має прав для цієї сторінки."),
+        "404" => ("Сторінку не знайдено", "Можливо, сторінку переміщено або видалено."),
+        "500" => ("Помилка сервера", "Сталася непередбачена помилка. Спробуйте пізніше."),
+        _ => ("Помилка", "Не вдалося виконати запит.")
+    };
+}
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>@statusCode · @title · TruckFlow</title>
+    <link rel="icon" type="image/png" href="~/uploads/euroline-favicon.png?v=1" />
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" />
+</head>
+<body>
+<div class="auth-wrap">
+    <div class="auth-card" style="text-align:center">
+        <div class="brand text-dark p-0 mb-4 justify-content-center"><span class="brand-mark">TF</span><span>TruckFlow</span></div>
+        <div class="eyebrow">Помилка @statusCode</div>
+        <h1 class="h2 mt-2">@title</h1>
+        <p class="text-muted">@message</p>
+        <div class="mt-4 d-flex gap-2 justify-content-center">
+            <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">На головну</a>
+            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Увійти</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+@model TruckFlow.Models.VehicleDetailsViewModel
+@{
+    var vehicle = Model.Vehicle;
+    var nextService = Model.Maintenance.Where(x => x.NextServiceDate.HasValue).OrderBy(x => x.NextServiceDate).FirstOrDefault();
+    var lastService = Model.Maintenance.OrderByDescending(x => x.ServiceDate).FirstOrDefault();
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Автомобіль</div>
+        <h1>@vehicle.RegistrationNumber <span class="badge-soft @(vehicle.IsActive ? "badge-good" : "badge-neutral")">@(vehicle.IsActive ? "Активний" : "Неактивний")</span></h1>
+        <p>@vehicle.MakeModel @(vehicle.Year == 0 ? "" : "· " + vehicle.Year)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Maintenance" asp-action="Create" asp-route-vehicleId="@vehicle.Id">+ Запис ТО</a>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@vehicle.Id">Редагувати</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="card stat-card"><div class="stat-label">Пробіг</div><div class="stat-number">@vehicle.Mileage.ToString("N0")</div><div class="stat-sub">кілометрів</div></div>
+    <div class="card stat-card"><div class="stat-label">Рейсів</div><div class="stat-number">@Model.Orders.Count</div><div class="stat-sub">останні 20</div></div>
+    <div class="card stat-card"><div class="stat-label">Записів ТО</div><div class="stat-number">@Model.Maintenance.Count</div><div class="stat-sub">історія</div></div>
+    <div class="card stat-card"><div class="stat-label">Наступне ТО</div><div class="stat-number" style="font-size:20px">@nextService?.NextServiceDate.ToDate()</div><div class="stat-sub">@(lastService is null ? "немає даних" : "останнє: " + lastService.ServiceDate.ToDate())</div></div>
+</div>
+
+<div class="detail-grid mt-4">
+    <div>
+        <div class="panel">
+            <h2>Останні рейси</h2>
+            @if (Model.Orders.Count == 0)
+            {
+                <div class="hint">Рейсів ще не було.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Номер</th><th>Маршрут</th><th>Водій</th><th>Дата</th><th>Статус</th></tr></thead>
+                        <tbody>
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a></td>
+                                <td>@o.Origin → @o.Destination</td>
+                                <td>@(o.Driver?.FullName ?? "—")</td>
+                                <td>@o.LoadingDate.ToDate()</td>
+                                <td><span class="badge-soft @o.Status.BadgeClass()">@o.Status.ToLabel()</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Історія ТО</h2>
+            @if (Model.Maintenance.Count == 0)
+            {
+                <div class="hint">Записів немає. <a asp-controller="Maintenance" asp-action="Create" asp-route-vehicleId="@vehicle.Id">Додати</a>.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Дата</th><th>Опис</th><th class="text-end">Вартість</th><th>Наступне</th></tr></thead>
+                        <tbody>
+                        @foreach (var m in Model.Maintenance)
+                        {
+                            <tr>
+                                <td>@m.ServiceDate.ToDate()</td>
+                                <td>@m.Description</td>
+                                <td class="text-end">@m.Cost.ToMoney()</td>
+                                <td>@m.NextServiceDate.ToDate()</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Дані автомобіля</h2>
+            <dl class="kv">
+                <dt>Тип</dt><dd>@(string.IsNullOrWhiteSpace(vehicle.Type) ? "—" : vehicle.Type)</dd>
+                <dt>Рік</dt><dd>@(vehicle.Year == 0 ? "—" : vehicle.Year.ToString())</dd>
+                <dt>Пробіг</dt><dd>@vehicle.Mileage.ToString("N0") км</dd>
+                <dt>Нотатки</dt><dd>@(string.IsNullOrWhiteSpace(vehicle.Notes) ? "—" : vehicle.Notes)</dd>
+            </dl>
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Документи</h2>
+            @if (Model.Documents.Count == 0)
+            {
+                <div class="hint">Документів немає. <a asp-controller="Documents" asp-action="Index" asp-route-vehicleId="@vehicle.Id">Завантажити</a>.</div>
+            }
+            else
+            {
+                <ul class="list-clean">
+                    @foreach (var d in Model.Documents)
+                    {
+                        <li>
+                            <span>@d.Name <span class="hint">@d.DocumentType</span></span>
+                            <span><a asp-controller="Documents" asp-action="Download" asp-route-id="@d.Id">Завантажити</a></span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Дії</h2>
+            <form method="post" asp-action="Delete" asp-route-id="@vehicle.Id" onsubmit="return confirm('Видалити автомобіль @vehicle.RegistrationNumber?');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-danger w-100" type="submit">Видалити автомобіль</button>
+            </form>
+            <div class="hint mt-2">Авто з рейсами, ТО, документами або закріплене за водієм видалити неможливо.</div>
+        </div>
+    </div>
+</div>

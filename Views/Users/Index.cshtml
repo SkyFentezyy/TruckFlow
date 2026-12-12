@@ -1,0 +1,55 @@
+@model TruckFlow.Models.SettingsViewModel
+@{
+    var currentUserId = User.Identity?.Name;
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Адміністрування</div>
+        <h1>Користувачі</h1>
+        <p>@Model.Users.Count облікових записів компанії</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Новий користувач</a>
+</div>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Користувач</th><th>Email</th><th>Роль</th><th>Статус</th><th>Створено</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var user in Model.Users)
+            {
+                var roles = Model.UserRoles.TryGetValue(user.Id, out var value) ? value : "—";
+                var isSelf = string.Equals(user.Email, currentUserId, StringComparison.OrdinalIgnoreCase);
+                <tr>
+                    <td><strong>@user.FullName</strong>@if (isSelf) { <span class="hint"> · це ви</span> }</td>
+                    <td>@user.Email</td>
+                    <td><span class="badge-soft badge-info">@roles</span></td>
+                    <td><span class="badge-soft @(user.IsActive ? "badge-good" : "badge-neutral")">@(user.IsActive ? "Активний" : "Вимкнений")</span></td>
+                    <td>@user.CreatedAt.ToLocalTime().ToDate()</td>
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@user.Id">Редагувати</a>
+                            @if (!isSelf)
+                            {
+                                <form method="post" asp-action="ToggleActive" asp-route-id="@user.Id">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">@(user.IsActive ? "Вимкнути" : "Увімкнути")</button>
+                                </form>
+                                <form method="post" asp-action="Delete" asp-route-id="@user.Id" onsubmit="return confirm('Видалити користувача @user.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty">Користувачів не знайдено. <a asp-action="Create">Створити першого</a>.</div>
+    }
+</div>
+<div class="hint mt-2">Не можна вимкнути або видалити власний обліковий запис. Для водіїв окремі входи не створюються — використовуйте картку водія.</div>

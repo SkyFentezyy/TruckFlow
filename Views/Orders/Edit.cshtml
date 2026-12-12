@@ -1,0 +1,18 @@
+@model TruckFlow.Models.OrderInput
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Редагування</div>
+        <h1>Замовлення @Model.OrderNumber</h1>
+        <p>Зміни зберігаються в історії статусів автоматично.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@ViewBag.OrderId">← До замовлення</a>
+</div>
+<form method="post" class="card form-card wide">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Зберегти зміни</button>
+        <a class="btn btn-link" asp-action="Details" asp-route-id="@ViewBag.OrderId">Скасувати</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

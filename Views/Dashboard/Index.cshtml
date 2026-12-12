@@ -1,0 +1,179 @@
+@model TruckFlow.Models.DashboardViewModel
+@{
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var today = DateTime.Today;
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Доброго ранку" : hour < 18 ? "Доброго дня" : "Доброго вечора";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Центр управління</div>
+        <h1>@greeting</h1>
+        <p>@today.ToString("dddd, d MMMM yyyy") · коротко про стан справ</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-controller="Orders" asp-action="Create">+ Нове замовлення</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="card stat-card">
+        <div class="stat-label">Активні рейси</div>
+        <div class="stat-number">@Model.ActiveOrders</div>
+        <div class="stat-sub">з @Model.Orders замовлень усього</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-label">Автопарк</div>
+        <div class="stat-number">@Model.Vehicles</div>
+        <div class="stat-sub">@Model.Drivers активних водіїв</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-label">Доставлено цього місяця</div>
+        <div class="stat-number">@Model.DeliveredThisMonth</div>
+        <div class="stat-sub">@Model.Clients клієнтів у базі</div>
+    </div>
+    @if (isAdmin)
+    {
+        <div class="card stat-card">
+                <div class="stat-label">Дохід цього місяця</div>
+            <div class="stat-number">@Model.RevenueThisMonth.ToMoney()</div>
+            <div class="stat-sub">прибуток за розрахунками: @Model.ProfitThisMonth.ToMoney() ₴</div>
+        </div>
+    }
+    else
+    {
+        <div class="card stat-card">
+                <div class="stat-label">Клієнти</div>
+            <div class="stat-number">@Model.Clients</div>
+            <div class="stat-sub">активна база</div>
+        </div>
+    }
+</div>
+
+<div class="mt-4 quick-grid">
+    <a asp-controller="Orders" asp-action="Create">Створити замовлення</a>
+    <a asp-controller="Calculator" asp-action="Index">Порахувати рейс</a>
+    <a asp-controller="Tasks" asp-action="Create">Поставити завдання</a>
+    <a asp-controller="Documents" asp-action="Index">Завантажити документ</a>
+</div>
+
+@if (Model.OverdueTasks.Count > 0 || Model.OrdersWithoutDriver.Count > 0 || Model.ExpiredDocuments > 0 || Model.DriversWithoutVehicle.Count > 0)
+{
+    <div class="alert alert-warning mt-4 mb-0">
+        <strong>Потребує уваги:</strong>
+        @if (Model.OverdueTasks.Count > 0) { <span class="me-2">прострочених завдань — @Model.OverdueTasks.Count;</span> }
+        @if (Model.OrdersWithoutDriver.Count > 0) { <span class="me-2">рейсів без водія — @Model.OrdersWithoutDriver.Count;</span> }
+        @if (Model.ExpiredDocuments > 0) { <span class="me-2">прострочених документів — @Model.ExpiredDocuments;</span> }
+        @if (Model.DriversWithoutVehicle.Count > 0) { <span>водіїв без авто — @Model.DriversWithoutVehicle.Count.</span> }
+    </div>
+}
+
+<div class="detail-grid mt-4">
+    <div>
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Останні замовлення</h2>
+                <a class="hint" asp-controller="Orders" asp-action="Index">Усі замовлення →</a>
+            </div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <div class="empty">Замовлень ще немає. <a asp-controller="Orders" asp-action="Create">Створити перше</a>.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table align-middle">
+                        <thead><tr><th>Номер</th><th>Маршрут</th><th>Клієнт</th><th>Дата</th><th>Статус</th></tr></thead>
+                        <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id"><strong>@order.OrderNumber</strong></a></td>
+                                <td>@order.Origin → @order.Destination</td>
+                                <td>@(order.Client?.Name ?? "—")</td>
+                                <td>@order.LoadingDate.ToDate()</td>
+                                <td><span class="badge-soft @order.Status.BadgeClass()">@order.Status.ToLabel()</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        @if (isAdmin)
+        {
+            <div class="panel mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="mb-0">Останні розрахунки</h2>
+                    <a class="hint" asp-controller="Calculator" asp-action="Index">До калькулятора →</a>
+                </div>
+                @if (Model.RecentCalculations.Count == 0)
+                {
+                    <div class="empty">Розрахунків ще немає.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table mini-table align-middle">
+                            <thead><tr><th>Дата</th><th>Маршрут</th><th>Фрахт</th><th>Прибуток</th><th>Рентаб.</th></tr></thead>
+                            <tbody>
+                            @foreach (var calc in Model.RecentCalculations)
+                            {
+                                <tr>
+                                    <td>@calc.CreatedAt.ToLocalTime().ToDate()</td>
+                                    <td>@(string.IsNullOrWhiteSpace(calc.Route) ? "—" : calc.Route)</td>
+                                    <td>@calc.Freight.ToMoney()</td>
+                                    <td class="@(calc.NetProfit >= 0 ? "text-success" : "text-danger")">@calc.NetProfit.ToMoney()</td>
+                                    <td>@calc.ProfitabilityPercent.ToString("0.0")%</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Нагадування</h2>
+            <ul class="list-clean">
+                @if (Model.UpcomingMaintenance.Count == 0 && Model.ExpiringDocuments.Count == 0 && Model.OverdueTasks.Count == 0 && Model.OrdersWithoutDriver.Count == 0)
+                {
+                    <li><span class="hint">Термінових нагадувань немає.</span></li>
+                }
+                @foreach (var m in Model.UpcomingMaintenance)
+                {
+                    <li><span>ТО: @m.Vehicle?.RegistrationNumber — @m.Description</span><span class="chip">@m.NextServiceDate.ToDate()</span></li>
+                }
+                @foreach (var d in Model.ExpiringDocuments)
+                {
+                    <li><span>@d.Name</span><span class="chip">до @d.ValidTo.ToDate()</span></li>
+                }
+                @foreach (var t in Model.OverdueTasks)
+                {
+                    <li><span>@t.Title</span><span class="chip">@t.DueDate.ToDate()</span></li>
+                }
+                @foreach (var o in Model.OrdersWithoutDriver)
+                {
+                    <li><span>@o.OrderNumber без водія</span><span class="chip">@o.LoadingDate.ToDate()</span></li>
+                }
+            </ul>
+        </div>
+
+        @if (Model.DriversWithoutVehicle.Count > 0)
+        {
+            <div class="panel mt-3">
+                <h2>Водії без авто</h2>
+                <ul class="list-clean">
+                    @foreach (var driver in Model.DriversWithoutVehicle)
+                    {
+                        <li><a asp-controller="Drivers" asp-action="Details" asp-route-id="@driver.Id">@driver.FullName</a><span class="hint">@(string.IsNullOrWhiteSpace(driver.Phone) ? "" : driver.Phone)</span></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,55 @@
+@model TruckFlow.Models.PagedResult<TruckFlow.Models.Vehicle>
+@{
+    var showAll = (bool)(ViewBag.ShowAll ?? false);
+    var route = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(ViewBag.Search as string)) route["search"] = (string)ViewBag.Search;
+    if (showAll) route["all"] = "true";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Автопарк</div>
+        <h1>Автомобілі</h1>
+        <p>@ViewBag.Total @(showAll ? "усього" : "активних")</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Новий автомобіль</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <div style="flex:1;min-width:220px">
+        <label>Пошук</label>
+        <input class="form-control" name="search" value="@ViewBag.Search" placeholder="Номер, марка, тип" />
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="all" value="true" id="allVehicles" checked="@showAll" onchange="this.form.submit()" />
+        <label class="form-check-label" for="allVehicles">Показати неактивні</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Знайти</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Номер</th><th>Марка / модель</th><th>Тип</th><th>Рік</th><th class="text-end">Пробіг, км</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var vehicle in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@vehicle.Id"><strong>@vehicle.RegistrationNumber</strong></a></td>
+                    <td>@vehicle.MakeModel</td>
+                    <td>@(string.IsNullOrWhiteSpace(vehicle.Type) ? "—" : vehicle.Type)</td>
+                    <td>@(vehicle.Year == 0 ? "—" : vehicle.Year.ToString())</td>
+                    <td class="text-end">@vehicle.Mileage.ToString("N0")</td>
+                    <td><span class="badge-soft @(vehicle.IsActive ? "badge-good" : "badge-neutral")">@(vehicle.IsActive ? "Активний" : "Неактивний")</span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@vehicle.Id">Редагувати</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">Автомобілів не знайдено. <a asp-action="Create">Додати перший</a>.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Page, TotalPages = Model.TotalPages, Action = "Index", Controller = "Vehicles", Route = route })" />

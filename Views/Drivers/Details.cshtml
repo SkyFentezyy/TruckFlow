@@ -1,0 +1,115 @@
+@model TruckFlow.Models.DriverDetailsViewModel
+@{
+    var driver = Model.Driver;
+    var licenseExpired = driver.LicenseExpiry.HasValue && driver.LicenseExpiry < DateTime.Today;
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Водій</div>
+        <h1>@driver.FullName <span class="badge-soft @(driver.IsActive ? "badge-good" : "badge-neutral")">@(driver.IsActive ? "Активний" : "Неактивний")</span></h1>
+        <p>@(string.IsNullOrWhiteSpace(driver.Phone) ? "Телефон не вказано" : driver.Phone)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Tasks" asp-action="Create" asp-route-driverId="@driver.Id">+ Завдання</a>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@driver.Id">Редагувати</a>
+    </div>
+</div>
+
+@if (licenseExpired)
+{
+    <div class="alert alert-danger">Посвідчення водія прострочене @driver.LicenseExpiry.ToDate(). Оновіть дані перед рейсом.</div>
+}
+
+<div class="detail-grid">
+    <div>
+        <div class="panel">
+            <h2>Останні рейси</h2>
+            @if (Model.Orders.Count == 0)
+            {
+                <div class="hint">Рейсів ще не було.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mini-table">
+                        <thead><tr><th>Номер</th><th>Маршрут</th><th>Дата</th><th>Статус</th></tr></thead>
+                        <tbody>
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a></td>
+                                <td>@o.Origin → @o.Destination</td>
+                                <td>@o.LoadingDate.ToDate()</td>
+                                <td><span class="badge-soft @o.Status.BadgeClass()">@o.Status.ToLabel()</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Завдання</h2>
+            @if (Model.Tasks.Count == 0)
+            {
+                <div class="hint">Завдань немає.</div>
+            }
+            else
+            {
+                <ul class="list-clean">
+                    @foreach (var t in Model.Tasks)
+                    {
+                        <li>
+                            <span><span class="badge-soft @t.Status.BadgeClass()">@t.Status.ToLabel()</span> @t.Title</span>
+                            <span class="hint">до @t.DueDate.ToDate()</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="panel mt-3">
+            <h2>Документи</h2>
+            @if (Model.Documents.Count == 0)
+            {
+                <div class="hint">Документів немає. <a asp-controller="Documents" asp-action="Index" asp-route-driverId="@driver.Id">Завантажити</a>.</div>
+            }
+            else
+            {
+                <ul class="list-clean">
+                    @foreach (var d in Model.Documents)
+                    {
+                        <li>
+                            <span>@d.Name <span class="hint">@d.DocumentType</span></span>
+                            <span><a asp-controller="Documents" asp-action="Download" asp-route-id="@d.Id">Завантажити</a></span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Дані водія</h2>
+            <dl class="kv">
+                <dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(driver.Email) ? "—" : driver.Email)</dd>
+                <dt>Посвідчення</dt><dd>@(string.IsNullOrWhiteSpace(driver.LicenseNumber) ? "—" : driver.LicenseNumber)</dd>
+                <dt>Дійсне до</dt><dd class="@(licenseExpired ? "text-danger fw-bold" : "")">@driver.LicenseExpiry.ToDate()</dd>
+                <dt>Паспорт</dt><dd>@(string.IsNullOrWhiteSpace(driver.PassportNumber) ? "—" : driver.PassportNumber)</dd>
+                <dt>Закордонний паспорт</dt><dd>@(string.IsNullOrWhiteSpace(driver.ForeignPassportNumber) ? "—" : driver.ForeignPassportNumber)</dd>
+                <dt>Автомобіль</dt><dd>@if (driver.Vehicle is not null) { <a asp-controller="Vehicles" asp-action="Details" asp-route-id="@driver.Vehicle.Id">@driver.Vehicle.RegistrationNumber</a> } else { <span>—</span> }</dd>
+                <dt>Нотатки</dt><dd>@(string.IsNullOrWhiteSpace(driver.Notes) ? "—" : driver.Notes)</dd>
+            </dl>
+        </div>
+        <div class="panel mt-3">
+            <h2>Дії</h2>
+            <form method="post" asp-action="Delete" asp-route-id="@driver.Id" onsubmit="return confirm('Видалити водія @driver.FullName?');">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-danger w-100" type="submit">Видалити водія</button>
+            </form>
+            <div class="hint mt-2">Водія з рейсами чи завданнями видалити неможливо — зробіть його неактивним.</div>
+        </div>
+    </div>
+</div>

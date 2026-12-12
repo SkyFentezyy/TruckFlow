@@ -1,0 +1,105 @@
+@using Microsoft.EntityFrameworkCore
+@using TruckFlow.Data
+@inject ApplicationDbContext Db
+@{
+    var company = User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(User.Identity.Name)
+        ? await Db.Users.Include(x => x.Company).Where(x => x.UserName == User.Identity.Name).Select(x => x.Company).FirstOrDefaultAsync()
+        : null;
+    var companyName = company?.Name ?? "TruckFlow";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    string Nav(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>@companyName - @ViewData["Title"]</title>
+    <link rel="icon" type="image/png" href="~/uploads/euroline-favicon.png?v=1" />
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/site.css?v=7" rel="stylesheet" />
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            @if (!string.IsNullOrWhiteSpace(company?.LogoPath))
+            {
+                <img src="@company.LogoPath" alt="@companyName" class="brand-logo" />
+            }
+            <span>@companyName</span>
+        </div>
+        <div class="workspace">ОПЕРАЦІЇ</div>
+        <nav>
+            <a class="@Nav("Dashboard")" asp-controller="Dashboard" asp-action="Index"><span>Огляд</span></a>
+            <a class="@Nav("Orders")" asp-controller="Orders" asp-action="Index"><span>Замовлення</span></a>
+            <a class="@Nav("Calculator")" asp-controller="Calculator" asp-action="Index"><span>Розрахунок рейсу</span></a>
+            <a class="@Nav("Clients")" asp-controller="Clients" asp-action="Index"><span>Клієнти</span></a>
+            <a class="@Nav("Drivers")" asp-controller="Drivers" asp-action="Index"><span>Водії</span></a>
+            <a class="@Nav("Vehicles")" asp-controller="Vehicles" asp-action="Index"><span>Автопарк</span></a>
+        </nav>
+        <div class="workspace">КОНТРОЛЬ</div>
+        <nav>
+            <a class="@Nav("Maintenance")" asp-controller="Maintenance" asp-action="Index"><span>Техобслуговування</span></a>
+            <a class="@Nav("Documents")" asp-controller="Documents" asp-action="Index"><span>Документи</span></a>
+            <a class="@Nav("Tasks")" asp-controller="Tasks" asp-action="Index"><span>Завдання</span></a>
+            @if (isAdmin)
+            {
+                <a class="@Nav("Reports")" asp-controller="Reports" asp-action="Index"><span>Звіти</span></a>
+            }
+        </nav>
+        @if (isAdmin)
+        {
+            <div class="workspace">АДМІНІСТРУВАННЯ</div>
+            <nav>
+                <a class="@Nav("Users")" asp-controller="Users" asp-action="Index"><span>Користувачі</span></a>
+                <a class="@Nav("Settings")" asp-controller="Settings" asp-action="Index"><span>Налаштування</span></a>
+            </nav>
+        }
+        <div class="sidebar-foot"><span class="status-dot"></span> Система онлайн</div>
+    </aside>
+    <main class="main">
+        <header class="topbar">
+            <button class="mobile-menu" type="button" onclick="document.body.classList.toggle('menu-open')">Меню</button>
+            <div class="crumb">@ViewData["Title"]</div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form class="top-search" method="get" asp-controller="Search" asp-action="Index">
+                    <input type="search" name="q" placeholder="Пошук: замовлення, клієнт, водій, авто…" value="@Context.Request.Query["q"]" />
+                </form>
+            }
+            <div class="user-menu">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Profile" asp-action="Index" title="Мій профіль"><span class="avatar">@(User.Identity.Name?.Substring(0, 1).ToUpper())</span></a>
+                    <a asp-controller="Profile" asp-action="Index">@User.Identity.Name</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="btn btn-link btn-sm" type="submit">Вийти</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Увійти</a>
+                }
+            </div>
+        </header>
+        <div class="content">
+            @if (TempData["Success"] is string success)
+            {
+                <div class="alert alert-success">@success</div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+            @RenderBody()
+        </div>
+    </main>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js?v=5"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

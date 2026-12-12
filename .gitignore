@@ -1,0 +1,24 @@
+# .NET build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local database files
+*.db
+*.db-shm
+*.db-wal
+
+# Runtime uploads
+App_Data/uploads/
+
+# Test results
+TestResults/
+
+# IDE settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

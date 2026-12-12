@@ -1,0 +1,45 @@
+@model TruckFlow.Models.UserRowInput
+<div class="page-head">
+    <div><div class="eyebrow">Адміністрування</div><h1>Редагування користувача</h1><p>@Model.Email</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">← До списку</a>
+</div>
+<form method="post" class="card form-card wide">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="FullName" class="form-label">Ім'я та прізвище</label>
+            <input asp-for="FullName" class="form-control" />
+            <span asp-validation-for="FullName" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Email для входу</label>
+            <input class="form-control" value="@Model.Email" readonly />
+            <div class="form-text">Email є логіном і не змінюється через цю форму.</div>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Role" class="form-label">Роль</label>
+            <select asp-for="Role" class="form-select">
+                <option value="@TruckFlow.Models.AppRoles.Dispatcher">Диспетчер</option>
+                <option value="@TruckFlow.Models.AppRoles.Admin">Адміністратор</option>
+            </select>
+            <span asp-validation-for="Role" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Password" class="form-label">Новий пароль (необов'язково)</label>
+            <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" />
+            <div class="form-text">Залиште порожнім, щоб не змінювати пароль.</div>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Активний обліковий запис</label>
+            </div>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Зберегти зміни</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

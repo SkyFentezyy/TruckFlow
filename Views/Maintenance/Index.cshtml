@@ -1,0 +1,71 @@
+@model TruckFlow.Models.PagedResult<TruckFlow.Models.MaintenanceRecord>
+@{
+    var vehicleId = ViewBag.VehicleId as Guid?;
+    var upcoming = (bool)(ViewBag.Upcoming ?? false);
+    var route = new Dictionary<string, string>();
+    if (vehicleId.HasValue) route["vehicleId"] = vehicleId.Value.ToString();
+    if (upcoming) route["upcoming"] = "true";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Автопарк</div>
+        <h1>Техобслуговування</h1>
+        <p>@Model.Total записів</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Новий запис</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <div>
+        <label>Автомобіль</label>
+        <select class="form-select" name="vehicleId">
+            <option value="">Усі автомобілі</option>
+            @foreach (var v in (List<Vehicle>)ViewBag.Vehicles)
+            {
+                <option value="@v.Id" selected="@(vehicleId == v.Id)">@v.RegistrationNumber</option>
+            }
+        </select>
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="upcoming" value="true" id="upcoming" checked="@upcoming" onchange="this.form.submit()" />
+        <label class="form-check-label" for="upcoming">Найближчі 60 днів</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Фільтрувати</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Автомобіль</th><th>Опис</th><th>Дата ТО</th><th class="text-end">Вартість</th><th class="text-end">Пробіг</th><th>Наступне ТО</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var record in Model.Items)
+            {
+                var overdue = record.NextServiceDate.HasValue && record.NextServiceDate < DateTime.Today;
+                <tr>
+                    <td><a asp-controller="Vehicles" asp-action="Details" asp-route-id="@record.VehicleId"><strong>@record.Vehicle?.RegistrationNumber</strong></a></td>
+                    <td>@record.Description</td>
+                    <td>@record.ServiceDate.ToDate()</td>
+                    <td class="text-end">@record.Cost.ToMoney()</td>
+                    <td class="text-end">@record.Mileage.ToString("N0")</td>
+                    <td class="@(overdue ? "text-danger fw-bold" : "")">@record.NextServiceDate.ToDate()</td>
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@record.Id">Редагувати</a>
+                            <form method="post" asp-action="Delete" asp-route-id="@record.Id" onsubmit="return confirm('Видалити запис ТО?');">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">Записів ТО не знайдено. <a asp-action="Create">Додати перший</a>.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Page, TotalPages = Model.TotalPages, Action = "Index", Controller = "Maintenance", Route = route })" />

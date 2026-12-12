@@ -1,0 +1,55 @@
+@model TruckFlow.Models.PagedResult<TruckFlow.Models.Driver>
+@{
+    var showAll = (bool)(ViewBag.ShowAll ?? false);
+    var route = new Dictionary<string, string>();
+    if (!string.IsNullOrWhiteSpace(ViewBag.Search as string)) route["search"] = (string)ViewBag.Search;
+    if (showAll) route["all"] = "true";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Екіпаж</div>
+        <h1>Водії</h1>
+        <p>@ViewBag.Total @(showAll ? "усього" : "активних")</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Новий водій</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <div style="flex:1;min-width:220px">
+        <label>Пошук</label>
+        <input class="form-control" name="search" value="@ViewBag.Search" placeholder="ПІБ, телефон, email, посвідчення" />
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="all" value="true" id="allDrivers" checked="@showAll" onchange="this.form.submit()" />
+        <label class="form-check-label" for="allDrivers">Показати неактивних</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Знайти</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Водій</th><th>Телефон</th><th>Посвідчення</th><th>Дійсне до</th><th>Автомобіль</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var driver in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@driver.Id"><strong>@driver.FullName</strong></a>@if (!string.IsNullOrWhiteSpace(driver.Email)) { <div class="hint">@driver.Email</div> }</td>
+                    <td>@(string.IsNullOrWhiteSpace(driver.Phone) ? "—" : driver.Phone)</td>
+                    <td>@(string.IsNullOrWhiteSpace(driver.LicenseNumber) ? "—" : driver.LicenseNumber)</td>
+                    <td class="@(driver.LicenseExpiry.HasValue && driver.LicenseExpiry < DateTime.Today ? "text-danger fw-bold" : "")">@driver.LicenseExpiry.ToDate()</td>
+                    <td>@(driver.Vehicle?.RegistrationNumber ?? "—")</td>
+                    <td><span class="badge-soft @(driver.IsActive ? "badge-good" : "badge-neutral")">@(driver.IsActive ? "Активний" : "Неактивний")</span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@driver.Id">Редагувати</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">Водіїв не знайдено. <a asp-action="Create">Додати першого</a>.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Page, TotalPages = Model.TotalPages, Action = "Index", Controller = "Drivers", Route = route })" />

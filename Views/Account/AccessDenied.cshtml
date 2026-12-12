@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Доступ заборонено";
+}
+<div class="card form-card wide" style="margin:40px auto;text-align:center">
+    <div class="eyebrow">Безпека</div>
+    <h1 style="font-size:52px;margin:10px 0">403</h1>
+    <h2>Доступ заборонено</h2>
+    <p class="hint">Ваша роль не має прав для цієї сторінки. Зверніться до адміністратора компанії.</p>
+    <div class="mt-4 d-flex gap-2 justify-content-center">
+        <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">До огляду</a>
+        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Увійти іншим користувачем</a>
+    </div>
+</div>

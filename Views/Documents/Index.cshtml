@@ -1,0 +1,142 @@
+@model TruckFlow.Models.PagedResult<TruckFlow.Models.StoredDocument>
+@{
+    var vehicleId = ViewBag.VehicleId as Guid?;
+    var driverId = ViewBag.DriverId as Guid?;
+    var expiring = (bool)(ViewBag.Expiring ?? false);
+    var route = new Dictionary<string, string>();
+    if (vehicleId.HasValue) route["vehicleId"] = vehicleId.Value.ToString();
+    if (driverId.HasValue) route["driverId"] = driverId.Value.ToString();
+    if (!string.IsNullOrWhiteSpace(ViewBag.Search as string)) route["search"] = (string)ViewBag.Search;
+    if (!string.IsNullOrWhiteSpace(ViewBag.Category as string)) route["category"] = (string)ViewBag.Category;
+    if (expiring) route["expiring"] = "true";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Архів</div>
+        <h1>Документи</h1>
+        <p>@Model.Total файлів · захищене сховище</p>
+    </div>
+    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#uploadPanel">+ Завантажити</button>
+</div>
+
+<div class="collapse @(Model.Total == 0 ? "show" : "")" id="uploadPanel">
+    <form method="post" asp-action="Upload" enctype="multipart/form-data" class="card form-card wide mb-3">
+        @Html.AntiForgeryToken()
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label">Файл</label>
+                <input type="file" name="file" class="form-control" required />
+                <div class="form-text">PDF, Word, Excel, зображення, TXT, CSV. До 15 МБ.</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Категорія</label>
+                <input name="category" class="form-control" list="categories" placeholder="Договори, ТТН…" />
+                <datalist id="categories">
+                    @foreach (var c in (List<string>)ViewBag.Categories) { <option value="@c"></option> }
+                </datalist>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Тип документа</label>
+                <input name="documentType" class="form-control" placeholder="ТТН, CMR, страховка" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Дійсний з</label>
+                <input type="date" name="validFrom" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Дійсний до</label>
+                <input type="date" name="validTo" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Автомобіль</label>
+                <select name="vehicleId" class="form-select">
+                    <option value="">—</option>
+                    @foreach (var v in (List<Vehicle>)ViewBag.Vehicles) { <option value="@v.Id" selected="@(vehicleId == v.Id)">@v.RegistrationNumber</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Водій</label>
+                <select name="driverId" class="form-select">
+                    <option value="">—</option>
+                    @foreach (var d in (List<Driver>)ViewBag.Drivers) { <option value="@d.Id" selected="@(driverId == d.Id)">@d.FullName</option> }
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Завантажити документ</button>
+    </form>
+</div>
+
+<form class="filter-bar" method="get">
+    <div style="flex:1;min-width:200px">
+        <label>Пошук</label>
+        <input class="form-control" name="search" value="@ViewBag.Search" placeholder="Назва, тип, категорія" />
+    </div>
+    <div>
+        <label>Категорія</label>
+        <select class="form-select" name="category">
+            <option value="">Усі</option>
+            @foreach (var c in (List<string>)ViewBag.Categories) { <option value="@c" selected="@(ViewBag.Category as string == c)">@c</option> }
+        </select>
+    </div>
+    <div>
+        <label>Автомобіль</label>
+        <select class="form-select" name="vehicleId">
+            <option value="">Усі</option>
+            @foreach (var v in (List<Vehicle>)ViewBag.Vehicles) { <option value="@v.Id" selected="@(vehicleId == v.Id)">@v.RegistrationNumber</option> }
+        </select>
+    </div>
+    <div>
+        <label>Водій</label>
+        <select class="form-select" name="driverId">
+            <option value="">Усі</option>
+            @foreach (var d in (List<Driver>)ViewBag.Drivers) { <option value="@d.Id" selected="@(driverId == d.Id)">@d.FullName</option> }
+        </select>
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="expiring" value="true" id="expiring" checked="@expiring" onchange="this.form.submit()" />
+        <label class="form-check-label" for="expiring">Спливає / прострочене</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Фільтрувати</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Документ</th><th>Категорія</th><th>Об'єкт</th><th>Дійсний до</th><th>Розмір</th><th>Завантажено</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var doc in Model.Items)
+            {
+                var expired = doc.ValidTo.HasValue && doc.ValidTo < DateTime.Today;
+                var soon = doc.ValidTo.HasValue && doc.ValidTo >= DateTime.Today && doc.ValidTo <= DateTime.Today.AddDays(30);
+                <tr>
+                    <td><strong>@doc.Name</strong>@if (!string.IsNullOrWhiteSpace(doc.DocumentType)) { <div class="hint">@doc.DocumentType</div> }</td>
+                    <td>@(string.IsNullOrWhiteSpace(doc.Category) ? "—" : doc.Category)</td>
+                    <td>
+                        @if (doc.Vehicle is not null) { <a asp-controller="Vehicles" asp-action="Details" asp-route-id="@doc.VehicleId">@doc.Vehicle.RegistrationNumber</a> }
+                        @if (doc.Driver is not null) { <a asp-controller="Drivers" asp-action="Details" asp-route-id="@doc.DriverId">@doc.Driver.FullName</a> }
+                        @if (doc.Vehicle is null && doc.Driver is null) { <span>—</span> }
+                    </td>
+                    <td class="@(expired ? "text-danger fw-bold" : soon ? "text-warning fw-bold" : "")">@doc.ValidTo.ToDate()</td>
+                    <td>@((doc.Size / 1024.0).ToString("0")) КБ</td>
+                    <td>@doc.UploadedAt.ToLocalTime().ToDate()</td>
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-id="@doc.Id">↓</a>
+                            <form method="post" asp-action="Delete" asp-route-id="@doc.Id" onsubmit="return confirm('Видалити документ @doc.Name?');">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">Документів не знайдено. Завантажте перший.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Page, TotalPages = Model.TotalPages, Action = "Index", Controller = "Documents", Route = route })" />

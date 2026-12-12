@@ -1,0 +1,91 @@
+@model TruckFlow.Models.PagedResult<TruckFlow.Models.TripTask>
+@{
+    var status = ViewBag.Status as TaskStatus?;
+    var driverId = ViewBag.DriverId as Guid?;
+    var overdue = (bool)(ViewBag.Overdue ?? false);
+    var route = new Dictionary<string, string>();
+    if (status.HasValue) route["status"] = status.Value.ToString();
+    if (driverId.HasValue) route["driverId"] = driverId.Value.ToString();
+    if (overdue) route["overdue"] = "true";
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Робота</div>
+        <h1>Завдання</h1>
+        <p>@Model.Total завдань за фільтром</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">+ Нове завдання</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <div>
+        <label>Статус</label>
+        <select class="form-select" name="status">
+            <option value="">Усі</option>
+            @foreach (var s in Enum.GetValues<TaskStatus>())
+            {
+                <option value="@s" selected="@(status == s)">@s.ToLabel()</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label>Водій</label>
+        <select class="form-select" name="driverId">
+            <option value="">Усі</option>
+            @foreach (var d in (List<Driver>)ViewBag.Drivers)
+            {
+                <option value="@d.Id" selected="@(driverId == d.Id)">@d.FullName</option>
+            }
+        </select>
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="overdue" value="true" id="overdue" checked="@overdue" onchange="this.form.submit()" />
+        <label class="form-check-label" for="overdue">Лише прострочені</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Фільтрувати</button>
+    <a class="btn btn-link" asp-action="Index">Скинути</a>
+</form>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Завдання</th><th>Водій</th><th>Замовлення</th><th>Термін</th><th>Пріоритет</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var task in Model.Items)
+            {
+                var isOverdue = task.Status != TaskStatus.Done && task.DueDate < DateTime.Today;
+                <tr>
+                    <td>
+                        <strong>@task.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(task.Details)) { <div class="hint">@task.Details</div> }
+                    </td>
+                    <td>@(task.Driver?.FullName ?? "—")</td>
+                    <td>@if (task.OrderId.HasValue) { <a asp-controller="Orders" asp-action="Details" asp-route-id="@task.OrderId">@task.Order?.OrderNumber</a> } else { <span>—</span> }</td>
+                    <td class="@(isOverdue ? "text-danger fw-bold" : "")">@task.DueDate.ToDate()</td>
+                    <td><span class="badge-soft @task.Priority.BadgeClass()">@task.Priority.ToLabel()</span></td>
+                    <td><span class="badge-soft @task.Status.BadgeClass()">@task.Status.ToLabel()</span></td>
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end">
+                            <form method="post" asp-action="ChangeStatus" asp-route-id="@task.Id">
+                                @Html.AntiForgeryToken()
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    @foreach (var s in Enum.GetValues<TaskStatus>())
+                                    {
+                                        <option value="@s" selected="@(task.Status == s)">@s.ToLabel()</option>
+                                    }
+                                </select>
+                            </form>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@task.Id">Редагувати</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">Завдань не знайдено. <a asp-action="Create">Створити</a>.</div>
+    }
+</div>
+<partial name="_Pager" model="@(new PagerModel { Page = Model.Page, TotalPages = Model.TotalPages, Action = "Index", Controller = "Tasks", Route = route })" />

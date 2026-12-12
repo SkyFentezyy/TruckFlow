@@ -1,0 +1,108 @@
+@model TruckFlow.Controllers.CompanySettingsInput
+@{
+    var logoPath = ViewBag.LogoPath as string;
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Адміністрування</div>
+        <h1>Налаштування компанії</h1>
+        <p>Реквізити, брендування та параметри розрахунку рейсів.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">Користувачі</a>
+</div>
+
+<div class="detail-grid">
+    <div>
+        <form method="post" enctype="multipart/form-data" class="panel">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <h2>Реквізити</h2>
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label asp-for="Name" class="form-label">Назва компанії</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Currency" class="form-label">Валюта</label>
+                    <input asp-for="Currency" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label">Телефон</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" class="form-control" type="email" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Address" class="form-label">Адреса</label>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+            </div>
+
+            <h2 class="mt-4">Параметри за замовчуванням</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="DefaultFuelConsumption" class="form-label"></label>
+                    <input asp-for="DefaultFuelConsumption" class="form-control" step="0.01" />
+                    <span asp-validation-for="DefaultFuelConsumption" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DefaultFuelPrice" class="form-label"></label>
+                    <input asp-for="DefaultFuelPrice" class="form-control" step="0.01" />
+                    <span asp-validation-for="DefaultFuelPrice" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DefaultDriverPercent" class="form-label"></label>
+                    <input asp-for="DefaultDriverPercent" class="form-control" step="0.01" />
+                    <span asp-validation-for="DefaultDriverPercent" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DefaultAmortizationPercent" class="form-label"></label>
+                    <input asp-for="DefaultAmortizationPercent" class="form-control" step="0.01" />
+                    <span asp-validation-for="DefaultAmortizationPercent" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DefaultDriverTax" class="form-label"></label>
+                    <input asp-for="DefaultDriverTax" class="form-control" step="0.01" />
+                    <span asp-validation-for="DefaultDriverTax" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Логотип</label>
+                    <input type="file" name="logo" class="form-control" accept=".png,.jpg,.jpeg,.webp" />
+                    <div class="form-text">PNG, JPG або WEBP, до 3 МБ.</div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Зберегти налаштування</button>
+                <a class="btn btn-link" asp-controller="Dashboard" asp-action="Index">Скасувати</a>
+            </div>
+        </form>
+    </div>
+
+    <div>
+        <div class="panel">
+            <h2>Поточний логотип</h2>
+            @if (!string.IsNullOrWhiteSpace(logoPath))
+            {
+                <img src="@logoPath" alt="Логотип компанії" style="max-width:100%;border-radius:12px;border:1px solid var(--line)" />
+            }
+            else
+            {
+                <div class="empty">Логотип ще не завантажено.</div>
+            }
+        </div>
+        <div class="panel mt-3">
+            <h2>Обліковий запис</h2>
+            <dl class="kv">
+                <dt>Активних користувачів</dt><dd>@ViewBag.ActiveUsers</dd>
+                <dt>Ідентифікатор компанії</dt><dd class="hint">@ViewBag.CompanyId</dd>
+            </dl>
+            <div class="hint mt-2">Зміна назви компанії одразу відображається у бічній панелі та документах.</div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

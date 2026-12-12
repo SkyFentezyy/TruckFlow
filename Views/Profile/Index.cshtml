@@ -1,0 +1,47 @@
+@model TruckFlow.Models.ApplicationUser
+@{
+    var company = ViewBag.Company as TruckFlow.Models.Company;
+}
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Профіль</div>
+        <h1>@Model.FullName</h1>
+        <p>@Model.Email</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-action="ChangePassword">Змінити пароль</a>
+        <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">До огляду</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div>
+        <div class="panel">
+            <h2>Дані облікового запису</h2>
+            <dl class="kv">
+                <dt>ПІБ</dt><dd>@Model.FullName</dd>
+                <dt>Email</dt><dd>@Model.Email</dd>
+                <dt>Компанія</dt><dd>@(company?.Name ?? "—")</dd>
+                <dt>Телефон компанії</dt><dd>@(company?.Phone ?? "—")</dd>
+                <dt>Статус</dt><dd><span class="badge-soft @(Model.IsActive ? "badge-good" : "badge-neutral")">@(Model.IsActive ? "Активний" : "Вимкнений")</span></dd>
+                <dt>Створено</dt><dd>@Model.CreatedAt.ToLocalTime().ToDateTime()</dd>
+            </dl>
+        </div>
+        <div class="panel mt-3">
+            <h2>Безпека</h2>
+            <p class="hint mb-3">Пароль зберігається у вигляді хешу засобами ASP.NET Core Identity. Після зміни пароля поточну сесію буде оновлено.</p>
+            <a class="btn btn-primary" asp-action="ChangePassword">Змінити пароль</a>
+        </div>
+    </div>
+    <div>
+        <div class="panel">
+            <h2>Швидкі дії</h2>
+            <div class="quick-grid" style="grid-template-columns:1fr">
+                <a asp-controller="Orders" asp-action="Create">Нове замовлення</a>
+                <a asp-controller="Calculator" asp-action="Index">Розрахувати рейс</a>
+                <a asp-controller="Documents" asp-action="Index">Документи</a>
+                <a asp-controller="Tasks" asp-action="Index">Завдання</a>
+            </div>
+        </div>
+    </div>
+</div>

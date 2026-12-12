@@ -1,0 +1,18 @@
+@model TruckFlow.Models.OrderInput
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Новий рейс</div>
+        <h1>Створити замовлення</h1>
+        <p>Заповніть основні дані — водія й авто можна призначити пізніше.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">← До списку</a>
+</div>
+<form method="post" class="card form-card wide">
+    @Html.AntiForgeryToken()
+    <partial name="_Form" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Створити замовлення</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
